@@ -1553,7 +1553,6 @@ async function askWithModels(key, contents, opts) {
 // Asks with the web tools on. If Google rejects the request (error 400, not a
 // key problem) or says you're out of quota (429), try once more without the web
 // tools, because they can be the part that is limited or unsupported.
-
 async function askGemini(key, contents, withKnowledge) {
   return await callModel(
     BOT_CONFIG.model,
