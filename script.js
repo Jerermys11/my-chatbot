@@ -1553,24 +1553,18 @@ async function askWithModels(key, contents, opts) {
 // Asks with the web tools on. If Google rejects the request (error 400, not a
 // key problem) or says you're out of quota (429), try once more without the web
 // tools, because they can be the part that is limited or unsupported.
-async function askWithModels(key, contents, opts) {
-  return await callModel(BOT_CONFIG.model, key, contents, opts);
-}
-  } catch (err) {
-    const toolsOn = buildTools().length > 0;
-    const status = err && err.kind === "http" ? err.status : 0;
-    const maybeToolProblem = status === 400 && !/api key/i.test(err.detail || "");
-    if (toolsOn && (maybeToolProblem || status === 429)) {
-      try {
-        return await askWithModels(key, contents, { tools: false, knowledge: withKnowledge });
-      } catch (e) {
-        throw err;
-      }
-    }
-    throw err;
-  }
-}
 
+async function askGemini(key, contents, withKnowledge) {
+  return await callModel(
+    BOT_CONFIG.model,
+    key,
+    contents,
+    {
+      tools: false,
+      knowledge: withKnowledge
+    }
+  );
+}
 function friendlyError(err) {
   const badKey = "Your API key was not accepted. Click the \"API key\" button and paste a valid key.";
 
