@@ -1553,17 +1553,76 @@ async function askWithModels(key, contents, opts) {
 // Asks with the web tools on. If Google rejects the request (error 400, not a
 // key problem) or says you're out of quota (429), try once more without the web
 // tools, because they can be the part that is limited or unsupported.
-async function askGemini(key, contents, withKnowledge) {
-  return await callModel(
-    BOT_CONFIG.model,
-    key,
-    contents,
-    {
-      tools: false,
-      knowledge: withKnowledge
+
+// Tries the main model, then the backup model if Google is having problems.
+async function askWithModels(key, contents, opts) {
+  const models = [BOT_CONFIG.model];
+
+  if (
+    BOT_CONFIG.fallbackModel &&
+    BOT_CONFIG.fallbackModel !== BOT_CONFIG.model
+  ) {
+    models.push(BOT_CONFIG.fallbackModel);
+  }
+
+  let firstError = null;
+
+  for (const model of models) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        return await callModel(model, key, contents, opts);
+      } catch (err) {
+        if (!firstError) firstError = err;
+
+        const status =
+          err && err.kind === "http" ? err.status : 0;
+
+        if (status === 429) break;
+
+        if (status < 500) {
+          throw firstError;
+        }
+
+        if (attempt < 2) {
+          await wait(1500 * (attempt + 1));
+        }
+      }
     }
-  );
+  }
+
+  throw firstError;
 }
+
+// Uses the web tools first, then retries without them if necessary.
+async function askGemini(key, contents, withKnowledge) {
+  try {
+    return await askWithModels(key, contents, {
+      tools: true,
+      knowledge: withKnowledge
+    });
+  } catch (err) {
+    const toolsOn = buildTools().length > 0;
+    const status =
+      err && err.kind === "http" ? err.status : 0;
+
+    const maybeToolProblem =
+      status === 400 && !/api key/i.test(err.detail || "");
+
+    if (toolsOn && (maybeToolProblem || status === 429)) {
+      try {
+        return await askWithModels(key, contents, {
+          tools: false,
+          knowledge: withKnowledge
+        });
+      } catch (e) {
+        throw err;
+      }
+    }
+
+    throw err;
+  }
+}
+
 function friendlyError(err) {
   const badKey = "Your API key was not accepted. Click the \"API key\" button and paste a valid key.";
 
