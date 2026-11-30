@@ -64,10 +64,7 @@ When web tools are available and the student asks about current information or p
   // Which Gemini model to use. If you see a "model not found" error, check
   // the current model names at https://ai.google.dev/gemini-api/docs/models
   model: "gemini-flash-latest",
-
-  // Backup model, used automatically if the main model is overloaded.
-  // Leave as "" to turn the backup off.
-  fallbackModel: "gemini-flash-lite-latest",
+fallbackModel: "",
 
   // ---- File attachments and chat history ----
   maxFileSizeMB: 10,     // biggest single file a student can attach
